@@ -20,6 +20,11 @@ FAMILIES = {
     "ipad": ("iPad", "iPad Pro 13-inch (M5)", 5, 4),
 }
 UUID = re.compile(r"[A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}")
+OCR_DIAGNOSTICS = (
+    "Capture is blank",
+    "Native welcome did not reach the sign-in action",
+    "Vision could not recognize welcome text",
+)
 
 # Same pixel sampling, threshold and English/Spanish sign-in requirement as
 # the original unsigned workflow, now shared by the two device families.
@@ -45,7 +50,12 @@ guard let cgImage = image.cgImage else { exit(1) }
 let recognition = VNRecognizeTextRequest()
 recognition.recognitionLevel = .accurate
 recognition.recognitionLanguages = ["en-US", "es-ES"]
-try VNImageRequestHandler(cgImage: cgImage, options: [:]).perform([recognition])
+do {
+    try VNImageRequestHandler(cgImage: cgImage, options: [:]).perform([recognition])
+} catch {
+    fputs("Vision could not recognize welcome text\n", stderr)
+    exit(1)
+}
 let labels = recognition.results?.compactMap {
     $0.topCandidates(1).first?.string.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
 } ?? []
@@ -71,7 +81,7 @@ def log(message):
     print(f"{stamp} Smoke: {message}", flush=True)
 
 
-def tool(args, phase, timeout=120):
+def tool(args, phase, timeout=120, allowed_diagnostics=()):
     env = {key: value for key, value in os.environ.items()
            if key not in {"FINMIX_CAPTURE_REVIEWER_BASE64", "GH_TOKEN", "GITHUB_TOKEN"}
            and not key.startswith(("APPLE_", "APP_STORE_CONNECT_"))}
@@ -88,6 +98,10 @@ def tool(args, phase, timeout=120):
         raise SmokeError(f"{phase} could not start") from None
     if result.returncode:
         log(f"{phase} FAILED after {time.monotonic() - started:.1f}s (exit {result.returncode})")
+        lines = result.stderr.decode(errors="replace").splitlines()
+        for diagnostic in allowed_diagnostics:
+            if diagnostic in lines:
+                log(f"{phase}: {diagnostic}")
         raise SmokeError(f"{phase} failed")
     log(f"{phase} PASS after {time.monotonic() - started:.1f}s")
     return result.stdout.decode(errors="replace").strip()
@@ -140,11 +154,15 @@ def boot_ready(device, label):
          f"{label} boot readiness", timeout=remaining)
 
 
-def smoke(app, output, family):
+def smoke(app, output, family, failed_output=None):
     app, output = Path(app).resolve(), Path(output).resolve()
     info = plistlib.loads((app / "Info.plist").read_bytes())
     require(info.get("CFBundleIdentifier") == BUNDLE, "Unexpected smoke app bundle")
     require(not output.exists(), "Smoke screenshot already exists")
+    if failed_output:
+        failed_output = Path(failed_output).resolve()
+        require(failed_output != output and not failed_output.exists(),
+                "Smoke diagnostic screenshot already exists or matches the passing path")
     runtimes = json.loads(tool(["xcrun", "simctl", "list", "runtimes", "--json"], "runtime discovery"))
     devices = json.loads(tool(["xcrun", "simctl", "list", "devices", "available", "--json"], "device discovery"))
     runtime, device = select_device(runtimes["runtimes"], devices["devices"], family)
@@ -168,14 +186,18 @@ def smoke(app, output, family):
             checker = Path(temporary) / "check-welcome.swift"
             checker.write_text(OCR)
             proof = tool(["swift", str(checker), str(output), label, str(divisor), str(upper)],
-                         f"{label} color and sign-in OCR", timeout=300)
+                             f"{label} color and sign-in OCR", timeout=300,
+                             allowed_diagnostics=OCR_DIAGNOSTICS)
         samples = re.search(rf"^{label} content samples: (\d+)$", proof, re.MULTILINE)
         require(samples and int(samples[1]) >= 5 and "Native sign-in action verified" in proof,
                 f"{label} OCR proof missing")
         log(f"{label} content samples: {samples[1]}; Native sign-in action verified")
     except BaseException:
         try:
-            output.unlink(missing_ok=True)
+            if failed_output and output.is_file():
+                output.rename(failed_output)
+            else:
+                output.unlink(missing_ok=True)
         except OSError:
             log(f"{label} screenshot cleanup WARNING; preserving original failure")
         raise
@@ -192,12 +214,13 @@ if __name__ == "__main__":
     parser.add_argument("--family", choices=FAMILIES, required=True)
     parser.add_argument("--app", required=True)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--failed-output", help="Retain the unsigned pre-login screenshot separately on failure")
     args = parser.parse_args()
     signal.signal(signal.SIGTERM, interrupted)
     signal.signal(signal.SIGINT, interrupted)
     try:
         require(sys.platform == "darwin", "Smoke requires the existing macOS runner")
-        smoke(args.app, args.output, args.family)
+        smoke(args.app, args.output, args.family, args.failed_output)
     except SmokeError as error:
         log(str(error))
         sys.exit(1)

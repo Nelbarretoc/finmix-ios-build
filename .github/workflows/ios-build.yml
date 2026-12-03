@@ -59,12 +59,19 @@ jobs:
         run: |
           python3 .github/scripts/ios-simulator-smoke.py --family iphone \
             --app build/ios/Build/Products/Release-iphonesimulator/App.app \
-            --output FinMix-launch.png
+            --output FinMix-launch.png --failed-output FinMix-iPhone-failed.png
       - name: Launch the app in an iPad simulator
         run: |
           python3 .github/scripts/ios-simulator-smoke.py --family ipad \
             --app build/ios/Build/Products/Release-iphonesimulator/App.app \
-            --output FinMix-iPad-launch.png
+            --output FinMix-iPad-launch.png --failed-output FinMix-iPad-failed.png
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: FinMix-unsigned-launch-diagnostics
+          path: FinMix-*-failed.png
+          if-no-files-found: ignore
+          retention-days: 2
       - name: Package the simulator app
         run: |
           cd build/ios/Build/Products/Release-iphonesimulator
