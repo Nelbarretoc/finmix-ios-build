@@ -29,7 +29,6 @@ OCR_DIAGNOSTICS = (
 # Same pixel sampling, threshold and English/Spanish sign-in requirement as
 # the original unsigned workflow, now shared by the two device families.
 OCR = r'''import AppKit
-import CoreML
 import Foundation
 import Vision
 
@@ -52,15 +51,6 @@ let recognition = VNRecognizeTextRequest()
 recognition.recognitionLevel = .accurate
 recognition.recognitionLanguages = ["en-US", "es-ES"]
 do {
-    // A hosted Mac can render the simulator even when Vision's default
-    // accelerator is unavailable. Prefer a supported CPU at each stage.
-    for (stage, devices) in try recognition.supportedComputeStageDevices {
-        let cpu = devices.first { device in
-            if case .cpu = device { return true }
-            return false
-        }
-        if let cpu { recognition.setComputeDevice(cpu, for: stage) }
-    }
     try VNImageRequestHandler(cgImage: cgImage, options: [:]).perform([recognition])
 } catch {
     fputs("Vision could not recognize welcome text\n", stderr)
