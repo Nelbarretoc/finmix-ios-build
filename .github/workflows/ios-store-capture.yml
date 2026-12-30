@@ -29,8 +29,15 @@ concurrency:
 jobs:
   screenshots:
     if: github.ref == 'refs/heads/main'
-    runs-on: xcode-27
-    timeout-minutes: 80
+    # The fast one. A Mac for each device, one after the other, and each keeps
+    # its own pictures.
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        device: [iphone-medium, ipad-13]
     env:
       FINMIX_CAPTURE_SOURCE_COMMIT: ${{ inputs.source_commit }}
       FINMIX_CAPTURE_MEMBERSHIP_ONLY: ${{ inputs.membership_only }}
@@ -93,7 +100,7 @@ jobs:
           fi
           python3 -B .github/scripts/ios-store-capture.py capture \
             --app build/capture/Build/Products/Debug-iphonesimulator/App.app \
-            --output native-store-screenshots ${capture_options[@]+"${capture_options[@]}"}
+            --output native-store-screenshots --device ${{ matrix.device }} ${capture_options[@]+"${capture_options[@]}"}
       - name: Remove the private bootstrap file on every outcome
         if: always()
         run: |
@@ -105,7 +112,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !inputs.validate_only }}
         with:
-          name: FinMix-native-store-screenshots
+          name: FinMix-native-store-screenshots-${{ matrix.device }}
           path: |
             native-store-screenshots/*.jpg
             native-store-screenshots/manifest.json

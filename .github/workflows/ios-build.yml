@@ -17,7 +17,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A Mac of its own: after the build and the iPhone, the large iPad simulator
+  # no longer got going on the hosted machine. Nothing is packaged without it.
+  tablet:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Compile for the iPad simulator (unsigned)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
+      - name: Launch the app in an iPad simulator
+        run: |
+          python3 .github/scripts/ios-simulator-smoke.py --family ipad \
+            --app build/ios/Build/Products/Release-iphonesimulator/App.app \
+            --output FinMix-iPad-launch.png --failed-output FinMix-iPad-failed.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: FinMix-ipad-launch
+          path: FinMix-iPad-*.png
+          if-no-files-found: ignore
+          retention-days: 14
   build:
+    needs: tablet
     # Match the signing workflow and Apple's April 2027 iOS SDK requirement.
     runs-on: xcode-27
     timeout-minutes: 60
@@ -59,11 +91,6 @@ jobs:
           python3 .github/scripts/ios-simulator-smoke.py --family iphone \
             --app build/ios/Build/Products/Release-iphonesimulator/App.app \
             --output FinMix-launch.png --failed-output FinMix-iPhone-failed.png
-      - name: Launch the app in an iPad simulator
-        run: |
-          python3 .github/scripts/ios-simulator-smoke.py --family ipad \
-            --app build/ios/Build/Products/Release-iphonesimulator/App.app \
-            --output FinMix-iPad-launch.png --failed-output FinMix-iPad-failed.png
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -81,5 +108,4 @@ jobs:
           path: |
             FinMix-simulator.zip
             FinMix-launch.png
-            FinMix-iPad-launch.png
           retention-days: 14

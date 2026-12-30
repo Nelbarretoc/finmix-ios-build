@@ -231,7 +231,7 @@ def cleanup_simulator(device, label, directory):
             print(f"Capture warning: {label} simulator {operation} cleanup failed", file=sys.stderr)
 
 
-def capture(app, output, membership_only=False):
+def capture(app, output, membership_only=False, device_label=None):
     require(sys.platform == "darwin", "capture requires existing macOS runner")
     require(os.environ.get("GITHUB_REPOSITORY") == "Nelbarretoc/finmix-ios-build" and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch" and os.environ.get("GITHUB_REF") == "refs/heads/main", "capture dispatch scope")
     source = Path("SOURCE_COMMIT").read_text().strip()
@@ -259,6 +259,8 @@ def capture(app, output, membership_only=False):
         ("iphone-medium", ["iPhone 17 Pro", "iPhone 17", "iPhone 16 Pro"], (1206, 2622)),
         ("ipad-13", ["iPad Pro 13-inch (M5)", "iPad Pro 13-inch (M4)"], (2064, 2752)),
     ]
+    choices = [choice for choice in choices if device_label in (None, choice[0])]
+    require(choices, "known device")
     captures = []
     try:
         for label, preferred, dimensions in choices:
@@ -309,7 +311,8 @@ def capture(app, output, membership_only=False):
                             captures.append({"file": filename, "language": language, "route": route, "plan": plan, "width": actual[0], "height": actual[1], "sha256": hashlib.sha256((output / filename).read_bytes()).hexdigest()})
             finally:
                 cleanup_simulator(device, label, directory)
-        expected_count = 12 if membership_only else 4 * len(ROUTES)
+        # Two languages for each device.
+        expected_count = 2 * len(choices) * len(routes) * len(plans_to_capture)
         require(len(captures) == expected_count, "complete native screenshot set")
         manifest = {"sourceCommit": source, "capturedAt": dt.datetime.now(dt.timezone.utc).isoformat(), "source": "Actual iOS simulator app, bundled production UI and authenticated fictional reviewer", "configuration": "Debug simulator; capture harness excluded from Release", "physicalDeviceAcceptance": False, "readyForVisualReview": True, "captures": captures}
         if membership_only:
@@ -337,6 +340,7 @@ if __name__ == "__main__":
     run.add_argument("--app", required=True)
     run.add_argument("--output", required=True)
     run.add_argument("--membership-only", action="store_true")
+    run.add_argument("--device", choices=("iphone-medium", "ipad-13"))
     check = sub.add_parser("verify-release")
     check.add_argument("--app", required=True)
     args = parser.parse_args()
@@ -344,7 +348,7 @@ if __name__ == "__main__":
         if args.command == "prepare": prepare(args.reviewer, args.output)
         elif args.command == "bootstrap": bootstrap()
         elif args.command == "check-canonical": check_canonical()
-        elif args.command == "capture": capture(args.app, args.output, args.membership_only)
+        elif args.command == "capture": capture(args.app, args.output, args.membership_only, args.device)
         else: verify_release(args.app)
     except Exception as error:
         print("Capture stopped: " + (str(error) if isinstance(error, CaptureError) else "private operation failed"), file=sys.stderr)
