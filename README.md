@@ -1,6 +1,6 @@
 # FinMix iPhone build
 
-Generated from the private FinMix repository (source commit `512ccfe08803c3e0661b3b3ba89e2091de779938`)
+Generated from the private FinMix repository (source commit `5d570f442cedcc43d04105d82d1a03174521629a`)
 by `scripts/publish-ios-shell.sh`. It holds the Xcode wrapper, compiled native
 web bundle, and build/release tooling so the iPhone app can be built on GitHub's
 free macOS runners. Do not edit files here; changes are overwritten.

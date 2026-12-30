@@ -1,1 +1,0 @@
-export{T as checkScamText}from"./ScamPages-C6QlKS-G.js";

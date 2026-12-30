@@ -1,13 +1,13 @@
 {
-  "_mail-B1ZVLgNu.js": {
-    "file": "assets/mail-B1ZVLgNu.js",
+  "_mail-q6cJ9Q8g.js": {
+    "file": "assets/mail-q6cJ9Q8g.js",
     "name": "mail",
     "imports": [
       "index.html"
     ]
   },
   "index.html": {
-    "file": "assets/index-CGSVX3zP.js",
+    "file": "assets/index-CL0MNqSu.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -26,7 +26,7 @@
     ]
   },
   "node_modules/@capacitor/app/dist/esm/web.js": {
-    "file": "assets/web-BjrOiaUZ.js",
+    "file": "assets/web-BqQ1YPLN.js",
     "name": "web",
     "src": "node_modules/@capacitor/app/dist/esm/web.js",
     "isDynamicEntry": true,
@@ -35,7 +35,7 @@
     ]
   },
   "node_modules/@capacitor/browser/dist/esm/web.js": {
-    "file": "assets/web-DVnoerFm.js",
+    "file": "assets/web-DQ2IFTom.js",
     "name": "web",
     "src": "node_modules/@capacitor/browser/dist/esm/web.js",
     "isDynamicEntry": true,
@@ -52,7 +52,7 @@
     "src": "node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-opsz-normal.woff2"
   },
   "shared/scam-check.ts": {
-    "file": "assets/scam-check-B7fIAmtq.js",
+    "file": "assets/scam-check-Cm5iMeQT.js",
     "name": "scam-check",
     "src": "shared/scam-check.ts",
     "isDynamicEntry": true,
@@ -61,7 +61,7 @@
     ]
   },
   "src/components/ScamWarning.tsx": {
-    "file": "assets/ScamWarning-DB5bYQA8.js",
+    "file": "assets/ScamWarning-HYk65Jr-.js",
     "name": "ScamWarning",
     "src": "src/components/ScamWarning.tsx",
     "isDynamicEntry": true,
@@ -71,7 +71,7 @@
     ]
   },
   "src/member.tsx": {
-    "file": "assets/member-czC0xAvN.js",
+    "file": "assets/member-BKtnknPl.js",
     "name": "member",
     "src": "src/member.tsx",
     "isDynamicEntry": true,
@@ -90,7 +90,7 @@
     ]
   },
   "src/pages/MonthSheet.tsx": {
-    "file": "assets/MonthSheet-BHUoSZUO.js",
+    "file": "assets/MonthSheet-BH7bBibb.js",
     "name": "MonthSheet",
     "src": "src/pages/MonthSheet.tsx",
     "isDynamicEntry": true,
@@ -98,14 +98,14 @@
       "index.html",
       "src/pages/ScamPages.tsx",
       "src/member.tsx",
-      "_mail-B1ZVLgNu.js"
+      "_mail-q6cJ9Q8g.js"
     ],
     "css": [
       "assets/MonthSheet-Eb6A1wFp.css"
     ]
   },
   "src/pages/PaidCheck.tsx": {
-    "file": "assets/PaidCheck-D5XQciDW.js",
+    "file": "assets/PaidCheck-CtPTf4Eu.js",
     "name": "PaidCheck",
     "src": "src/pages/PaidCheck.tsx",
     "isDynamicEntry": true,
@@ -116,7 +116,7 @@
     ]
   },
   "src/pages/ScamPages.tsx": {
-    "file": "assets/ScamPages-C6QlKS-G.js",
+    "file": "assets/ScamPages-DAXSBH8A.js",
     "name": "ScamPages",
     "src": "src/pages/ScamPages.tsx",
     "isDynamicEntry": true,
@@ -131,7 +131,7 @@
     ]
   },
   "src/staff.tsx": {
-    "file": "assets/staff-C2GPsFwQ.js",
+    "file": "assets/staff-D7y9Fedp.js",
     "name": "staff",
     "src": "src/staff.tsx",
     "isDynamicEntry": true,
@@ -139,7 +139,7 @@
       "index.html",
       "src/pages/ScamPages.tsx",
       "src/member.tsx",
-      "_mail-B1ZVLgNu.js"
+      "_mail-q6cJ9Q8g.js"
     ],
     "css": [
       "assets/staff-B8TKHoTR.css"
