@@ -48,27 +48,36 @@ for y in stride(from: image.pixelsHigh / divisor, to: image.pixelsHigh * upper /
 guard colored >= 5 else { fputs("Capture is blank\n", stderr); exit(1) }
 print("\(label) content samples: \(colored)")
 guard let cgImage = image.cgImage else { exit(1) }
-let recognition = VNRecognizeTextRequest()
-recognition.recognitionLevel = .accurate
-recognition.recognitionLanguages = ["en-US", "es-ES"]
-do {
-    // A hosted Mac can render the simulator even when Vision's default
-    // accelerator is unavailable. Prefer a supported CPU at each stage.
-    for (stage, devices) in try recognition.supportedComputeStageDevices {
-        let cpu = devices.first { device in
-            if case .cpu = device { return true }
-            return false
+// The quick reading is enough for the large button. The slow one, which can
+// take minutes on a hosted Mac, only runs when the quick one does not find it.
+var labels: [String] = []
+var readable = false
+for level in [VNRequestTextRecognitionLevel.fast, .accurate] {
+    let recognition = VNRecognizeTextRequest()
+    recognition.recognitionLevel = level
+    recognition.recognitionLanguages = level == .fast ? ["en-US"] : ["en-US", "es-ES"]
+    do {
+        // A hosted Mac can render the simulator even when Vision's default
+        // accelerator is unavailable. Prefer a supported CPU at each stage.
+        for (stage, devices) in try recognition.supportedComputeStageDevices {
+            let cpu = devices.first { device in
+                if case .cpu = device { return true }
+                return false
+            }
+            if let cpu { recognition.setComputeDevice(cpu, for: stage) }
         }
-        if let cpu { recognition.setComputeDevice(cpu, for: stage) }
-    }
-    try VNImageRequestHandler(cgImage: cgImage, options: [:]).perform([recognition])
-} catch {
+        try VNImageRequestHandler(cgImage: cgImage, options: [:]).perform([recognition])
+    } catch { continue }
+    readable = true
+    labels = recognition.results?.compactMap {
+        $0.topCandidates(1).first?.string.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    } ?? []
+    if labels.contains("sign in") || labels.contains("iniciar sesión") { break }
+}
+guard readable else {
     fputs("Vision could not recognize welcome text\n", stderr)
     exit(1)
 }
-let labels = recognition.results?.compactMap {
-    $0.topCandidates(1).first?.string.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-} ?? []
 guard labels.contains("sign in") || labels.contains("iniciar sesión") else {
     fputs("Native welcome did not reach the sign-in action\n", stderr)
     exit(1)
@@ -196,7 +205,7 @@ def smoke(app, output, family, failed_output=None):
             checker = Path(temporary) / "check-welcome.swift"
             checker.write_text(OCR)
             proof = tool(["swift", str(checker), str(output), label, str(divisor), str(upper)],
-                             f"{label} color and sign-in OCR", timeout=300,
+                             f"{label} color and sign-in OCR", timeout=600,
                              allowed_diagnostics=OCR_DIAGNOSTICS)
         samples = re.search(rf"^{label} content samples: (\d+)$", proof, re.MULTILINE)
         require(samples and int(samples[1]) >= 5 and "Native sign-in action verified" in proof,
