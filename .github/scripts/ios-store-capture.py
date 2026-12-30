@@ -176,7 +176,21 @@ def verify_release(app):
     print("Release executable excludes capture sentinel and class symbols.")
 
 
-def wait_status(path, expected, timeout=80, phase="native readiness"):
+def install(device, app, label):
+    # Right after its first start a simulator on a hosted Mac is busy with
+    # itself, and an installation can hang. The second one then goes through.
+    args = ["xcrun", "simctl", "install", device, str(app)]
+    try:
+        tool(args, timeout=300, phase=f"{label} app install")
+    except CaptureError as error:
+        if "timed out" not in str(error):
+            raise
+        print(f"Capture phase: {label} / installing once more (maximum 900 seconds)", flush=True)
+        time.sleep(30)
+        tool(args, timeout=900, phase=f"{label} second app install")
+
+
+def wait_status(path, expected, timeout=240, phase="native readiness"):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
@@ -263,7 +277,7 @@ def capture(app, output, membership_only=False):
                 print(f"Capture phase: {label} / setting status bar", flush=True)
                 tool(["xcrun", "simctl", "status_bar", device, "override", "--time", "9:41", "--dataNetwork", "wifi", "--wifiMode", "active", "--wifiBars", "3", "--batteryState", "charged", "--batteryLevel", "100"], phase=f"{label} simulator status bar")
                 print(f"Capture phase: {label} / installing app (maximum 300 seconds)", flush=True)
-                tool(["xcrun", "simctl", "install", device, str(app)], timeout=300, phase=f"{label} app install")
+                install(device, app, label)
                 print(f"Capture phase: {label} / locating private app container", flush=True)
                 container = Path(tool(["xcrun", "simctl", "get_app_container", device, BUNDLE, "data"], phase=f"{label} app container"))
                 directory = container / "Documents/FinMixCapture"

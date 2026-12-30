@@ -175,6 +175,20 @@ def boot_ready(device, label):
          f"{label} boot readiness", timeout=remaining)
 
 
+def install(udid, app, label):
+    # Right after its first start a simulator on a hosted Mac is busy with
+    # itself, and an installation can hang. The second one then goes through.
+    args = ["xcrun", "simctl", "install", udid, str(app)]
+    try:
+        tool(args, f"{label} app install", timeout=300)
+    except SmokeError as error:
+        if "timed out" not in str(error):
+            raise
+        log(f"{label} app install: once more")
+        time.sleep(30)
+        tool(args, f"{label} second app install", timeout=900)
+
+
 def smoke(app, output, family, failed_output=None):
     app, output = Path(app).resolve(), Path(output).resolve()
     info = plistlib.loads((app / "Info.plist").read_bytes())
@@ -193,7 +207,7 @@ def smoke(app, output, family, failed_output=None):
     cleaned = False
     try:
         boot_ready(udid, label)
-        tool(["xcrun", "simctl", "install", udid, str(app)], f"{label} app install", timeout=300)
+        install(udid, app, label)
         tool(["xcrun", "simctl", "launch", udid, BUNDLE], f"{label} app launch", timeout=300)
         log(f"{label} WebKit settling START (30s)")
         time.sleep(30)
