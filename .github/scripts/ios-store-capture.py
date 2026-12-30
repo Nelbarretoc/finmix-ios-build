@@ -211,7 +211,7 @@ def cleanup_simulator(device, label, directory):
         if operation in {"terminate", "uninstall"}:
             args.append(BUNDLE)
         try:
-            tool(args, timeout=30, tolerate=True, phase=f"{label} simulator {operation}")
+            tool(args, timeout=180 if operation == "shutdown" else 60, tolerate=True, phase=f"{label} simulator {operation}")
         except Exception:
             # Cleanup must attempt every step and preserve any original failure.
             print(f"Capture warning: {label} simulator {operation} cleanup failed", file=sys.stderr)

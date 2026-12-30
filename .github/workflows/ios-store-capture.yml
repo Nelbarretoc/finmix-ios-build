@@ -30,7 +30,7 @@ jobs:
   screenshots:
     if: github.ref == 'refs/heads/main'
     runs-on: xcode-27
-    timeout-minutes: 45
+    timeout-minutes: 80
     env:
       FINMIX_CAPTURE_SOURCE_COMMIT: ${{ inputs.source_commit }}
       FINMIX_CAPTURE_MEMBERSHIP_ONLY: ${{ inputs.membership_only }}

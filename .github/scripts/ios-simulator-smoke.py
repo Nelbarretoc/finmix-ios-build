@@ -155,7 +155,9 @@ def cleanup(device, label):
         if operation != "shutdown":
             args.append(BUNDLE)
         try:
-            tool(args, f"{label} cleanup {operation}", timeout=30)
+            # A simulator that is still running slows the next one down until
+            # its installation fails, so give the end of it time.
+            tool(args, f"{label} cleanup {operation}", timeout=180 if operation == "shutdown" else 30)
         except Exception:
             log(f"{label} cleanup {operation} WARNING; continuing cleanup")
 
@@ -188,6 +190,7 @@ def smoke(app, output, family, failed_output=None):
     label, _, divisor, upper = FAMILIES[family]
     udid = device["udid"]
     log(f"Selected {label}: {device['name']} / {udid} / iOS {runtime['version']} / {runtime['identifier']}")
+    cleaned = False
     try:
         boot_ready(udid, label)
         tool(["xcrun", "simctl", "install", udid, str(app)], f"{label} app install", timeout=300)
@@ -201,6 +204,10 @@ def smoke(app, output, family, failed_output=None):
         width, height = struct.unpack(">II", data[16:24])
         require(width > 0 and height > 0, f"{label} screenshot dimensions invalid")
         log(f"{label} screenshot: {width} x {height}")
+        # The picture is all that is needed from here. Without the simulator
+        # beside it, the Mac reads the text in a fraction of the time.
+        cleaned = True
+        cleanup(udid, label)
         with tempfile.TemporaryDirectory(prefix="finmix-smoke-") as temporary:
             checker = Path(temporary) / "check-welcome.swift"
             checker.write_text(OCR)
@@ -221,7 +228,8 @@ def smoke(app, output, family, failed_output=None):
             log(f"{label} screenshot cleanup WARNING; preserving original failure")
         raise
     finally:
-        cleanup(udid, label)
+        if not cleaned:
+            cleanup(udid, label)
 
 
 def interrupted(_number, _frame):
