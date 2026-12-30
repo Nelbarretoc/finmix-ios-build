@@ -86,13 +86,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # The Mac's own bash takes an empty list for an unknown name.
           capture_options=()
           if [ "$FINMIX_CAPTURE_MEMBERSHIP_ONLY" = true ]; then
             capture_options+=(--membership-only)
           fi
           python3 -B .github/scripts/ios-store-capture.py capture \
             --app build/capture/Build/Products/Debug-iphonesimulator/App.app \
-            --output native-store-screenshots "${capture_options[@]}"
+            --output native-store-screenshots ${capture_options[@]+"${capture_options[@]}"}
       - name: Remove the private bootstrap file on every outcome
         if: always()
         run: |

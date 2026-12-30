@@ -1,1 +1,0 @@
-export{T as checkScamText}from"./ScamPages-DAXSBH8A.js";
