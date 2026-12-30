@@ -1,4 +1,4 @@
-const CACHE = "finmix-public-safety-v2";
+const CACHE = "finmix-public-safety-v3";
 const PUBLIC_FILES = [
   "/offline.html",
   "/offline.css",

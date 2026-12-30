@@ -13,12 +13,42 @@ class AlDiaBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(ChecklistExportPlugin())
         bridge?.registerPluginInstance(AppointmentReaderPlugin())
         bridge?.registerPluginInstance(SubscriptionPlugin())
+        bridge?.registerPluginInstance(PlatformSymbolsPlugin())
 #if DEBUG && targetEnvironment(simulator)
         if let webView = bridge?.webView {
             nativeCapture = NativeCaptureHarness(webView: webView)
             nativeCapture?.start()
         }
 #endif
+    }
+}
+
+/// Draws Apple's own symbols for the rows System, Light and Dark. Only their
+/// shape leaves here; the page gives them the color of the text beside them.
+@objc(PlatformSymbolsPlugin)
+public class PlatformSymbolsPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "PlatformSymbolsPlugin"
+    public let jsName = "PlatformSymbols"
+    public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "draw", returnType: CAPPluginReturnPromise)]
+
+    @objc func draw(_ call: CAPPluginCall) {
+        let names = (call.getArray("names", String.self) ?? []).prefix(8)
+        DispatchQueue.main.async {
+            let look = UIImage.SymbolConfiguration(pointSize: 22, weight: .regular)
+            let images = names.map { name -> String in
+                guard let symbol = UIImage(systemName: name, withConfiguration: look)?
+                    .withTintColor(.black, renderingMode: .alwaysOriginal) else { return "" }
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 3
+                format.opaque = false
+                let side = max(symbol.size.width, symbol.size.height)
+                let picture = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).pngData { _ in
+                    symbol.draw(at: CGPoint(x: (side - symbol.size.width) / 2, y: (side - symbol.size.height) / 2))
+                }
+                return "data:image/png;base64," + picture.base64EncodedString()
+            }
+            call.resolve(["images": Array(images)])
+        }
     }
 }
 

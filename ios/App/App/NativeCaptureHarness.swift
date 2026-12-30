@@ -131,7 +131,7 @@ final class NativeCaptureHarness: NSObject, URLSessionTaskDelegate {
               let input = try? JSONSerialization.jsonObject(with: bytes) as? [String: String],
               let id = input["id"], id != lastCommand,
               id.range(of: "^[a-z0-9-]{1,60}$", options: .regularExpression) != nil,
-              let route = input["route"], ["home", "bills", "calendar", "tell", "money", "taxes", "membership", "finish"].contains(route),
+              let route = input["route"], ["home", "bills", "calendar", "year", "taxes", "scam-check", "help", "dark", "membership", "finish"].contains(route),
               let language = input["language"], ["en", "es"].contains(language) else { return }
         busy = true
         lastCommand = id
@@ -172,13 +172,16 @@ final class NativeCaptureHarness: NSObject, URLSessionTaskDelegate {
                 let saved = try await webView.evaluateJavaScript("(()=>{localStorage.setItem('finmix-language','\(language)');localStorage.setItem('finmix-appearance',JSON.stringify({mode:'light'}));return true;})()")
                 guard saved as? Bool == true else { throw CaptureError.invalid }
                 phase = "navigation"
-                webView.load(URLRequest(url: URL(string: "capacitor://localhost/\(route)?lang=\(language)")!))
+                let path = ["year": "money", "dark": "home"][route] ?? route
+                let year = route == "year" ? "&year=\(taxYear + 1)" : ""
+                _ = try? await webView.evaluateJavaScript("localStorage.setItem('theme','\(route == "dark" ? "dark" : "light")')")
+                webView.load(URLRequest(url: URL(string: "capacitor://localhost/\(path)?lang=\(language)\(year)")!))
                 phase = "page"
                 var stable = 0
                 for _ in 0..<120 {
                     try await Task.sleep(nanoseconds: 500_000_000)
                     let ready = try? await webView.evaluateJavaScript("""
-                    (()=>{const d=document;return location.pathname==='/\(route)'&&d.documentElement.lang==='\(language)'&&d.readyState==='complete'&&d.fonts.status==='loaded'&&!!d.querySelector('main h1')&&!d.querySelector('[role=alert],.error-notice,[aria-busy=true]')&&!/Getting everything ready|Estamos preparando todo/.test(d.body.innerText)&&d.documentElement.scrollWidth<=innerWidth})()
+                    (()=>{const d=document;return location.pathname==='/\(path)'&&d.documentElement.lang==='\(language)'&&d.readyState==='complete'&&d.fonts.status==='loaded'&&!!d.querySelector('main h1')&&!d.querySelector('[role=alert],.error-notice,[aria-busy=true]')&&!/Getting everything ready|Estamos preparando todo/.test(d.body.innerText)&&d.documentElement.scrollWidth<=innerWidth})()
                     """)
                     stable = ready as? Bool == true ? stable + 1 : 0
                     if stable >= 3 {

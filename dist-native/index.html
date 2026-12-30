@@ -21,19 +21,86 @@
     />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="theme-color" content="#1b4fc8" />
-    <script src="/appearance.js"></script>
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#ffffff"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#0a162e"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/assets/dm-sans-latin-opsz-normal-Bf69Tn_J.woff2"
+    />
+    <script>
+      // Before the first picture: the colors this person chose, or the
+      // device's. The server allows exactly these lines by their fingerprint.
+      (() => {
+        const root = document.documentElement;
+        let theme, language, known;
+        try {
+          theme =
+            localStorage.getItem("theme") ||
+            JSON.parse(localStorage.getItem("finmix-appearance") || "{}").mode;
+          language = localStorage.getItem("finmix-language");
+          known = localStorage.getItem("finmix-had-session") === "1";
+        } catch {
+          /* Without a memory the device decides. */
+        }
+        if (theme === "light" || theme === "dark")
+          for (const bar of document.querySelectorAll(
+            'meta[name="theme-color"]',
+          ))
+            bar.content = theme === "dark" ? "#0a162e" : "#ffffff";
+        else
+          theme = matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        root.dataset.theme = theme;
+        // Some addresses do not say a language, so the page comes in the one
+        // the browser asks for. Somebody who chose the other one, or who has
+        // an account here and opens the front page, waits a moment for the
+        // right page instead of seeing the wrong one first.
+        if (
+          ("guessed" in root.dataset && language && language !== root.lang) ||
+          (known && /^\/(es|en)?\/?$/.test(location.pathname))
+        )
+          root.classList.add("skip-prerender");
+      })();
+    </script>
+    <script>
+      // A person's own page can be read before its program is here. A button
+      // pressed in that moment shows it, and is pressed again when it works.
+      addEventListener(
+        "click",
+        (tap) => {
+          const button = tap.target.closest?.("#root[data-household] button");
+          if (!button || button.closest("[data-ready]")) return;
+          document
+            .querySelector("[data-waiting]")
+            ?.removeAttribute("data-waiting");
+          button.dataset.waiting = "";
+        },
+        true,
+      );
+    </script>
     <meta
       name="description"
-      content="FinMix: organizamos tus pagos contigo y te avisamos solo cuando algo necesita tu atención. Bills, reminders, organized life — in Spanish and English."
+      content="FinMix: recibos, citas y papeles de impuestos en un solo lugar, con letra grande y avisos, en español o en inglés."
     />
     <title>FinMix · Menos cosas que recordar</title>
-    <script type="module" crossorigin src="/assets/index-CBKC7GfQ.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-BqhKJTiQ.css">
+    <script type="module" crossorigin src="/assets/index-CGSVX3zP.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-kAgXAKbG.css">
   </head>
   <body>
     <noscript>
-      <p>
+      <p class="no-script">
         FinMix: <a href="/terms">Messaging terms</a> ·
         <a href="/terminos">Términos de mensajes</a> ·
         <a href="/privacy">Privacy policy</a> ·

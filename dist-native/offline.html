@@ -6,44 +6,85 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#1b4fc8" />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#ffffff"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#0a162e"
+    />
+    <script>
+      // Before the first picture: the colors this person chose, or the
+      // device's. The server allows exactly these lines by their fingerprint.
+      (() => {
+        const root = document.documentElement;
+        let theme, language, known;
+        try {
+          theme =
+            localStorage.getItem("theme") ||
+            JSON.parse(localStorage.getItem("finmix-appearance") || "{}").mode;
+          language = localStorage.getItem("finmix-language");
+          known = localStorage.getItem("finmix-had-session") === "1";
+        } catch {
+          /* Without a memory the device decides. */
+        }
+        if (theme === "light" || theme === "dark")
+          for (const bar of document.querySelectorAll(
+            'meta[name="theme-color"]',
+          ))
+            bar.content = theme === "dark" ? "#0a162e" : "#ffffff";
+        else
+          theme = matchMedia("(prefers-color-scheme: dark)").matches
+            ? "dark"
+            : "light";
+        root.dataset.theme = theme;
+        // Some addresses do not say a language, so the page comes in the one
+        // the browser asks for. Somebody who chose the other one, or who has
+        // an account here and opens the front page, waits a moment for the
+        // right page instead of seeing the wrong one first.
+        if (
+          ("guessed" in root.dataset && language && language !== root.lang) ||
+          (known && /^\/(es|en)?\/?$/.test(location.pathname))
+        )
+          root.classList.add("skip-prerender");
+      })();
+    </script>
     <title>FinMix · Sin conexión / Offline</title>
     <link rel="stylesheet" href="/offline.css" />
   </head>
   <body>
     <main>
-      <img
-        src="/icons/icon-192.png"
-        alt=""
-        width="72"
-        height="72"
-        style="border-radius: 18px"
-      />
-      <h1>You’re offline. / No tienes conexión.</h1>
-      <section lang="es">
+      <img src="/icons/icon-192.png" alt="FinMix" width="72" height="72" />
+      <h1>
+        <span>No tienes conexión.</span>
+        <span lang="en">You’re offline.</span>
+      </h1>
+      <a class="again" href="/">Volver a intentar / Try again</a>
+      <section>
         <h2>Tus pagos siguen guardados.</h2>
         <p>
           Nada se ha enviado ni se ha perdido. Cuando vuelvas a tener conexión,
-          FinMix mostrará tus pagos, tus recordatorios y tus solicitudes de
-          ayuda tal como estaban.
+          FinMix te muestra todo como estaba.
         </p>
         <p>
-          Si un pago vence hoy y no puedes entrar, puedes pagarlo directamente
-          con la empresa como siempre y marcarlo como pagado más tarde.
+          Si un pago vence hoy, puedes pagarlo directamente con la empresa, como
+          siempre, y marcarlo como pagado después.
         </p>
       </section>
-      <section>
+      <section lang="en">
         <h2>Your bills are still saved.</h2>
         <p>
-          Nothing was sent or lost. When you are back online, FinMix will show
-          your bills, reminders and help requests exactly as they were.
+          Nothing was sent or lost. When you are back online, FinMix shows
+          everything as it was.
         </p>
         <p>
-          If a bill is due today and you cannot get in, you can pay the company
-          directly as usual and mark it as paid later.
+          If a bill is due today, you can pay the company directly, as usual,
+          and mark it as paid later.
         </p>
       </section>
-      <a href="/">Volver a intentar / Try again</a>
     </main>
   </body>
 </html>

@@ -103,7 +103,11 @@ def check_source(cfg):
 def check_tools(diagnostics=False):
     version = capture(["xcodebuild", "-version"], "Xcode version check").decode()
     match = re.search(r"Xcode (\d+)", version)
-    require(match is not None and int(match[1]) >= 26, "Xcode 26 or later is required")
+    require(match is not None and int(match[1]) >= 27, "Xcode 27 or later is required")
+    sdk_version = capture(["xcrun", "--sdk", "iphoneos", "--show-sdk-version"], "iOS SDK version check").decode().strip()
+    sdk = re.fullmatch(r"(\d+)(?:\.\d+)*", sdk_version)
+    require(sdk is not None and int(sdk[1]) >= 27, "iOS SDK 27 or later is required")
+    print(f"iOS SDK {sdk_version}", flush=True)
     help_result = subprocess.run(["xcodebuild", "-help"], capture_output=True, env=tool_environment())
     help_text = (help_result.stdout + help_result.stderr).decode(errors="replace")
     missing = [option for option in ("app-store-connect", "provisioningProfiles", "signingCertificate", "signingStyle", "manageAppVersionAndBuildNumber", "destination", "teamID") if option not in help_text]
@@ -406,6 +410,8 @@ def verify_bundle(app, cfg, private):
     require(info.get("ITSAppUsesNonExemptEncryption") is False, "Signed app encryption declaration is missing or differs from the reviewed OS-only configuration")
     version = info.get("CFBundleShortVersionString", "")
     require(bool(re.fullmatch(r"\d+\.\d+(?:\.\d+)?", version)), "Invalid signed app version")
+    sdk = re.fullmatch(r"iphoneos(\d+)(?:\.\d+)*", str(info.get("DTSDKName", "")))
+    require(sdk is not None and int(sdk[1]) >= 27, "Signed app must use iOS SDK 27 or later")
     verify_release_executable(app, info)
     verify_photo_permissions(app, info)
     run_private(["codesign", "--verify", "--deep", "--strict", str(app)], "verify-signature", private)
@@ -419,7 +425,7 @@ def verify_bundle(app, cfg, private):
             require(bundled.is_file() and hashlib.sha256(source.read_bytes()).digest() == hashlib.sha256(bundled.read_bytes()).digest(), "Signed app web assets differ from the tested wrapper")
             count += 1
     require(count > 0, "No frozen native assets found")
-    return version, count
+    return version, count, sdk[0]
 
 
 def release(cfg):
@@ -500,7 +506,7 @@ def release(cfg):
         resolved = json.loads(capture([*build, "-showBuildSettings", "-json"], "Resolved app signing settings"))
         validate_build_settings(resolved, cfg, identity)
         run_private([*build, "-archivePath", str(archive), "archive"], "archive", private)
-        version, count = verify_bundle(archive / "Products/Applications/App.app", cfg, private)
+        signed_app = verify_bundle(archive / "Products/Applications/App.app", cfg, private)
         options = private / "ExportOptions.plist"
         options.write_bytes(plistlib.dumps(export_options(cfg, identity)))
         export = private / "export"
@@ -514,8 +520,9 @@ def release(cfg):
         run_private(["ditto", "-x", "-k", str(ipa), str(unpacked)], "unpack-ipa", private)
         apps = list((unpacked / "Payload").glob("*.app"))
         require(len(apps) == 1, "Expected exactly one app in exported IPA")
-        require(verify_bundle(apps[0], cfg, private) == (version, count), "Exported IPA metadata mismatch")
-        result.update({"signedVerified": True, "version": version, "matchedNativeFiles": count, "ipaSha256": hashlib.sha256(ipa.read_bytes()).hexdigest()})
+        require(verify_bundle(apps[0], cfg, private) == signed_app, "Exported IPA metadata mismatch")
+        version, count, sdk_name = signed_app
+        result.update({"signedVerified": True, "version": version, "iosSdk": sdk_name, "matchedNativeFiles": count, "ipaSha256": hashlib.sha256(ipa.read_bytes()).hexdigest()})
         record()
         upload_env = {**os.environ, "API_PRIVATE_KEYS_DIR": str(keys)}
         run_private(apple_command("--validate-app", ipa, cfg, key_id, issuer_id), "apple-validation", private, upload_env)

@@ -25,7 +25,9 @@ from zoneinfo import ZoneInfo
 ORIGIN = "https://finmix.th3rdgroup.com"
 BUNDLE = "com.th3rdgroup.finmix"
 SENTINEL = b"FINMIX_DEBUG_CAPTURE_HARNESS_V1"
-ROUTES = ("home", "bills", "calendar", "tell", "money", "taxes")
+# "year" is Money for the whole year; "dark" is the first page in the dark
+# theme on a light phone, which also shows that the clock can be read there.
+ROUTES = ("home", "bills", "calendar", "year", "taxes", "scam-check", "help", "dark")
 SECRET = "FINMIX_CAPTURE_REVIEWER_BASE64"
 
 
@@ -293,7 +295,7 @@ def capture(app, output, membership_only=False):
                             captures.append({"file": filename, "language": language, "route": route, "plan": plan, "width": actual[0], "height": actual[1], "sha256": hashlib.sha256((output / filename).read_bytes()).hexdigest()})
             finally:
                 cleanup_simulator(device, label, directory)
-        expected_count = 12 if membership_only else 24
+        expected_count = 12 if membership_only else 4 * len(ROUTES)
         require(len(captures) == expected_count, "complete native screenshot set")
         manifest = {"sourceCommit": source, "capturedAt": dt.datetime.now(dt.timezone.utc).isoformat(), "source": "Actual iOS simulator app, bundled production UI and authenticated fictional reviewer", "configuration": "Debug simulator; capture harness excluded from Release", "physicalDeviceAcceptance": False, "readyForVisualReview": True, "captures": captures}
         if membership_only:
