@@ -1,0 +1,1 @@
+export{T as checkScamText}from"./ScamPages-BkHshoa5.js";
